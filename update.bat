@@ -2,7 +2,7 @@
 
 taskkill /im ToNSaveManager.exe
 
-set "github_repo=ChrisFeline/ToNSaveManager"
+set "github_repo=hinanoaira/ToNSaveManager"
 set "release_tag=ToNSaveManager"
 
 set "zip_file=%release_tag%.zip"
