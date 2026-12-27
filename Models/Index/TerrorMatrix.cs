@@ -103,6 +103,9 @@ namespace ToNSaveManager.Models.Index {
 
             Logger.Info($"{RoundTypeRaw} {RoundType}");
 
+            // Must run before the switch below, which may rewrite the raw indexes (dupes, Monarch).
+            EstimatedReward = EstimateReward(RoundType, isAlt, indexes);
+
             switch (RoundType) {
                 // first index only
                 case ToNRoundType.Classic:
@@ -207,6 +210,96 @@ namespace ToNSaveManager.Models.Index {
             for (int i = 0; i < Terrors.Length; i++) {
                 Terrors[i].RoundType = RoundType;
             }
+        }
+
+        /// <summary>
+        /// Estimated enkephalin reward for surviving this round (0 when unknown).
+        /// Mirrors the world's RoundReward roll with the random parts replaced by their expected values.
+        /// Death bonuses added during the round are not included.
+        /// </summary>
+        public int EstimatedReward;
+
+        const int REWARD_MIN = 20;
+        const int REWARD_MAX = 500;
+        const int REWARD_MAX_CLASSIC = 35;
+
+        static int RewardOf(int index, ToNIndex.TerrorGroup group) => ToNIndex.Instance.GetTerror(index, group).Reward;
+
+        static int EstimateReward(ToNRoundType roundType, bool isAlt, int[] indexes) {
+            // Fixed rewards, terror independent
+            switch (roundType) {
+                case ToNRoundType.Mystic_Moon: return 200; // World sets 150; observed 200 in game
+                case ToNRoundType.Blood_Moon:
+                case ToNRoundType.Twilight:
+                case ToNRoundType.Solstice:    return 150;
+                case ToNRoundType.Cold_Night:  return 250;
+            }
+
+            if (indexes.Length == 0) return 0;
+
+            const ToNIndex.TerrorGroup T = ToNIndex.TerrorGroup.Terrors;
+            const ToNIndex.TerrorGroup A = ToNIndex.TerrorGroup.Alternates;
+            int i0 = indexes[0];
+            int max = REWARD_MAX;
+            int reward;
+
+            // Expected value of UnityEngine.Random.Range(a, b) (max exclusive) is (a + b - 1) / 2
+            switch (roundType) {
+                case ToNRoundType.Classic:
+                    reward = RewardOf(i0, T) + 1;  // Range(-2, 5)
+                    max = REWARD_MAX_CLASSIC;
+                    break;
+                case ToNRoundType.Sabotage:
+                    reward = RewardOf(i0, T) + 1;  // Range(-2, 5)
+                    break;
+                case ToNRoundType.Cracked:
+                    reward = RewardOf(i0, T) + 1 + 15; // Range(-2, 5) + 15
+                    break;
+                case ToNRoundType.Fog:
+                    reward = isAlt ? RewardOf(i0, A) + 5 : RewardOf(i0, T) + 8; // Range(1, 10) : Range(7, 10)
+                    break;
+                case ToNRoundType.Fog_Alternate:
+                    reward = RewardOf(i0, A) + 5;  // Range(1, 10)
+                    break;
+                case ToNRoundType.Punished:
+                    reward = RewardOf(i0, T) + 12; // Range(10, 15)
+                    break;
+                case ToNRoundType.Ghost:
+                    reward = isAlt ? RewardOf(i0, A) + 9 : RewardOf(i0, T) + 16; // Range(5, 15) : Range(10, 24)
+                    break;
+                case ToNRoundType.Ghost_Alternate:
+                    reward = RewardOf(i0, A) + 9;  // Range(5, 15)
+                    break;
+                case ToNRoundType.Alternate:
+                    reward = RewardOf(i0, A) + 2;  // Range(0, 5)
+                    break;
+
+                case ToNRoundType.Bloodbath:
+                case ToNRoundType.Double_Trouble:
+                case ToNRoundType.EX:
+                    reward = 0; // Sum of all three + Range(-5, 5) (expected ~0)
+                    for (int i = 0; i < indexes.Length && i < 3; i++) reward += RewardOf(indexes[i], T);
+                    break;
+
+                case ToNRoundType.Midnight:
+                    if (indexes.Length < 3) return 0;
+                    reward = RewardOf(indexes[0], T) + RewardOf(indexes[1], T) + RewardOf(indexes[2], A) + 14; // Range(10, 20)
+                    break;
+
+                case ToNRoundType.Unbound:
+                    // 10 + Range(0, 7) + Range(5, 7) + score, clamped, doubled, minus 10
+                    reward = Math.Clamp(18 + RewardOf(i0, ToNIndex.TerrorGroup.Unbound), REWARD_MIN, REWARD_MAX) * 2 - 10;
+                    break;
+
+                case ToNRoundType.Eight_Pages:
+                    reward = 50; // 50 + Range(-5, 5), terror independent
+                    break;
+
+                default:
+                    return 0; // Specials, events: the rolled terror is hidden, can't estimate
+            }
+
+            return Math.Clamp(reward, REWARD_MIN, max);
         }
 
         private ToNIndex.TerrorInfo FirstEntry = ToNIndex.TerrorInfo.Empty;

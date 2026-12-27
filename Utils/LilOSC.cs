@@ -201,6 +201,7 @@ namespace ToNSaveManager.Utils
         const string ParamMaster = "ToN_MasterChange";
 
         const string ParamPlayerCount = "ToN_PlayerCount";
+        const string ParamReward = "ToN_Reward";
 
         static readonly string[] ParamAll = [
             ParamRoundType, ParamTerror1, ParamTerror2, ParamTerror3, ParamTPhase1, ParamTPhase2, ParamTPhase3,
@@ -208,7 +209,7 @@ namespace ToNSaveManager.Utils
             ParamTerrorColorH, ParamTerrorColorS, ParamTerrorColorV, ParamTerrorColorL,
             ParamTerrorColorR, ParamTerrorColorG, ParamTerrorColorB,
             ParamAlive, ParamReborn, ParamDamaged, ParamMaster, ParamDeath, ParamPages, ParamItemStatus,
-            ParamPlayerCount
+            ParamPlayerCount, ParamReward
         ];
         const string ParameterFileName = "osc_parameters.txt";
         internal static void Initialize() {
@@ -241,6 +242,7 @@ namespace ToNSaveManager.Utils
         static int LastPageCount = 0;
 
         static int LastPlayerCount = 0;
+        static int LastReward = -1;
 
         static string[]? m_EncounterKeys { get; set; }
         static string[] EncounterKeys {
@@ -544,6 +546,9 @@ namespace ToNSaveManager.Utils
                 if (LastStarted != IsRoundActive || force) SendParam(ParamStarted, LastStarted = IsRoundActive);
 
                 if (LastPlayerCount != PlayerCount || force) SendParam(ParamPlayerCount, LastPlayerCount = PlayerCount);
+
+                int reward = Math.Clamp(TMatrix.EstimatedReward, 0, byte.MaxValue); // Avatar int parameters are 0-255
+                if (LastReward != reward || force) SendParam(ParamReward, LastReward = reward);
             }
 
             if (ChatboxClear || (ToNLogContext.CanSendChatbox && MainWindow.Started && !force && !string.IsNullOrEmpty(ChatboxMessage))) {

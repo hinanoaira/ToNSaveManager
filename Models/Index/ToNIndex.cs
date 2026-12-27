@@ -192,6 +192,7 @@ namespace ToNSaveManager.Models.Index {
             [JsonProperty("p", DefaultValueHandling = DefaultValueHandling.Ignore)] public PhaseIndex[]? Phases { get; set; }
             [JsonProperty("e", DefaultValueHandling = DefaultValueHandling.Ignore)] public Encounter[]? Encounters { get; set; }
             [JsonProperty("v", DefaultValueHandling = DefaultValueHandling.Ignore)] public Dictionary<ToNRoundType, string>? Variants { get; set; }
+            [JsonProperty("w", DefaultValueHandling = DefaultValueHandling.Ignore)] public int Reward { get; set; } // Base enkephalin reward coefficient (MonsterRoundReward / MonsterRoundRewardB / Unbound score)
 
             [JsonIgnore] public string? AssetID => $"icon_{(int)Group}_{Id}";
 

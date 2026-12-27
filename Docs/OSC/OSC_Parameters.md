@@ -23,6 +23,30 @@ Parameter        | Type    | Description
 Parameter        | Type    | Description
 -----------------|---------|--------------------------
 `ToN_PlayerCount`| `INT`   | Number of players in the lobby.
+`ToN_Reward`     | `INT`   | Estimated enkephalin reward for surviving the current round. `0` when unknown (Intermission, RUN, events...).
+
+### ToN_Reward
+> The estimate follows the world's round reward roll with its random parts replaced by their expected values, so the actual reward can differ by a few points.<br>
+> Each terror has a base reward coefficient; the round type decides how they are combined:
+>
+> Round Type | Estimate
+> -----------|---------
+> Classic | coefficient + 1 (max 35)
+> Sabotage | coefficient + 1
+> Cracked | coefficient + 16
+> Fog / Fog Alternate | coefficient + 8 / alternate coefficient + 5
+> Punished | coefficient + 12
+> Ghost / Ghost Alternate | coefficient + 16 / alternate coefficient + 9
+> Alternate | alternate coefficient + 2
+> Bloodbath / Double Trouble / EX | sum of the three coefficients
+> Midnight | two coefficients + alternate coefficient + 14
+> Unbound | (18 + group score) × 2 − 10
+> 8 Pages | 50
+> Mystic Moon | 200
+> Blood Moon / Twilight / Solstice | 150
+> Cold Night | 250
+>
+> The result is clamped to a minimum of 20 (fixed rewards excepted). The reward that increases when other players die during the round is not included.
 
 ### ToN_Damaged
 > You can customize the output value for the `ToN_Damaged` parameter using [JavaScript](https://developer.mozilla.org/en-US/docs/Web/JavaScript).<br>
